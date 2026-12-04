@@ -14,6 +14,7 @@ import (
 )
 
 var versionPattern = regexp.MustCompile(`^(\s*version\s*=\s*)"[^"]*"(\s*)$`)
+var pep440VersionPattern = regexp.MustCompile(`(?i)^v?([0-9]+!)?[0-9]+(\.[0-9]+)*([-_.]?(a|b|c|rc|alpha|beta|pre|preview)[-_.]?[0-9]*)?((-([0-9]+))|([-_.]?(post|rev|r)[-_.]?[0-9]*))?([-_.]?dev[-_.]?[0-9]*)?(\+[a-z0-9]+([-_.][a-z0-9]+)*)?$`)
 
 // Updater updates Python project versions.
 type Updater struct{}
@@ -46,6 +47,9 @@ func (u *Updater) Update(path, version string) error {
 }
 
 func (u *Updater) prepare(path, version string) (string, string, error) {
+	if !pep440VersionPattern.MatchString(version) {
+		return "", "", fmt.Errorf("version %q is not valid under PEP 440", version)
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", "", fmt.Errorf("read %s: %w", path, err)
@@ -73,7 +77,7 @@ func updateContent(content, version string) (string, error) {
 			inSection = lower == "[project]" || lower == "[tool.poetry]"
 		}
 
-		if inSection && !updated && versionPattern.MatchString(line) {
+		if inSection && versionPattern.MatchString(line) {
 			line = versionPattern.ReplaceAllString(line, `${1}"`+version+`"${2}`)
 			updated = true
 		}
@@ -86,5 +90,9 @@ func updateContent(content, version string) (string, error) {
 	if !updated {
 		return "", fmt.Errorf("version field not found in pyproject.toml")
 	}
-	return strings.Join(lines, "\n"), nil
+	result := strings.Join(lines, "\n")
+	if strings.HasSuffix(content, "\n") {
+		result += "\n"
+	}
+	return result, nil
 }

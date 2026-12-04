@@ -6,7 +6,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/SemRels/updater-python/badge)](https://scorecard.dev/viewer/?uri=github.com/SemRels/updater-python)
 [![REUSE status](https://api.reuse.software/badge/github.com/SemRels/updater-python)](https://api.reuse.software/info/github.com/SemRels/updater-python)
 
-Updates the Python package version in the selected packaging backend.
+Updates a Python package version in `pyproject.toml`.
 
 This plugin is distributed as the standalone Go binary `semrel-plugin-updater-python`. Semrel executes the binary as a subprocess, provides plugin configuration through `SEMREL_PLUGIN_*` environment variables, provides release context through `SEMREL_*` environment variables, reads standard output, and treats exit code `0` as success and any non-zero exit code as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your `$PATH`.
 
@@ -43,7 +43,6 @@ plugins:
     phase: pre-tag
     args:
       file: "pyproject.toml"
-      backend: "pyproject"
 ```
 
 ## Options
@@ -53,7 +52,6 @@ Every option can be set as an entry under `args` in `.semrel.yaml`. semrel passe
 | Argument | Environment variable | Required | Description | Default |
 | --- | --- | --- | --- | --- |
 | `file` | `SEMREL_PLUGIN_FILE` | Optional | Path to the Python packaging file to update. | pyproject.toml |
-| `backend` | `SEMREL_PLUGIN_BACKEND` | Optional | Backend format used to locate and update the version. | pyproject |
 
 ## `SEMREL_*` release context used
 
@@ -65,7 +63,7 @@ Every option can be set as an entry under `args` in `.semrel.yaml`. semrel passe
 
 ## Example behavior
 
-The plugin updates the version in `pyproject.toml`, `setup.cfg`, or `version.py` depending on the selected backend.
+The plugin updates literal versions in `[project]` and `[tool.poetry]` in `pyproject.toml`. Versions must be valid under PEP 440; incompatible prerelease identifiers are rejected rather than written to the manifest. Dynamic versions and other packaging files are not supported.
 
 ## License
 

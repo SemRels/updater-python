@@ -100,3 +100,35 @@ func TestUpdaterMissingVersionField(t *testing.T) {
 		t.Fatalf("expected version error, got %v", err)
 	}
 }
+
+func TestPEP440Versions(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "pyproject.toml")
+	original := "[project]\nversion = \"1.0.0\"\n"
+	if err := os.WriteFile(path, []byte(original), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, version := range []string{"1.2.3", "1.2.3-rc.1", "1.2.3-alpha.1", "1.2.3.dev1", "1.2.3+build.1"} {
+		if _, err := NewUpdater().Diff(path, version); err != nil {
+			t.Errorf("version %s: %v", version, err)
+		}
+	}
+	if err := NewUpdater().Update(path, "1.2.3-feature.1"); err == nil || !strings.Contains(err.Error(), "PEP 440") {
+		t.Fatalf("expected PEP 440 error, got %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != original {
+		t.Fatalf("file changed: %s, %v", data, err)
+	}
+}
+
+func TestUpdatesProjectAndPoetryVersions(t *testing.T) {
+	input := "[project]\nversion = \"1.0.0\"\n[tool.poetry]\nversion = \"1.0.0\"\n[tool.other]\nversion = \"9.0.0\"\n"
+	got, err := updateContent(input, "2.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.ReplaceAll(input, `"1.0.0"`, `"2.0.0"`)
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
